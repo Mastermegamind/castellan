@@ -15,14 +15,22 @@ class SshRunner
     {
         $key = config('ops.ssh_key');
 
-        $process = new Process([
+        $args = [
             'ssh',
             '-o', 'ConnectTimeout=15',
             '-o', 'BatchMode=yes',
-            '-i', $key,
-            $sshTarget,
-            $command,
-        ]);
+            '-o', 'StrictHostKeyChecking=accept-new',
+        ];
+        if ($kh = config('ops.known_hosts')) {
+            $args[] = '-o';
+            $args[] = 'UserKnownHostsFile='.$kh;
+        }
+        $args[] = '-i';
+        $args[] = $key;
+        $args[] = $sshTarget;
+        $args[] = $command;
+
+        $process = new Process($args);
         $process->setTimeout($timeout);
         $process->run();
 

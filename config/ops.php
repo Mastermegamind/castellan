@@ -6,6 +6,8 @@ return [
         'client_secret' => env('CONTABO_CLIENT_SECRET'),
         'user'          => env('CONTABO_API_USER'),
         'password'      => env('CONTABO_API_PASSWORD'),
+        // Contabo moved to a new customer control panel; keep the portal URL configurable.
+        'portal_url'    => env('CONTABO_PORTAL_URL', 'https://my.contabo.com'),
     ],
 
     'cloudflare' => [
@@ -31,4 +33,9 @@ return [
     'boxes' => json_decode((string) env('OPS_BOXES', '[]'), true) ?: [],
 
     'ssh_key' => env('OPS_SSH_KEY', env('HOME', '/root').'/.ssh/id_ed25519'),
+    'known_hosts' => env('OPS_KNOWN_HOSTS'),
+
+    // Coolify instances (API token per box). JSON array:
+    // OPS_COOLIFY='[{"key":"megamind","base":"http://127.0.0.1:8000","token":"..."}]'
+    'coolify' => json_decode((string) env('OPS_COOLIFY', '[]'), true) ?: [],
 ];
