@@ -1,11 +1,12 @@
 FROM php:8.6-apache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      libsqlite3-dev libicu-dev libzip-dev libonig-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
       openssh-client git unzip \
- && docker-php-ext-configure gd --with-freetype --with-jpeg \
- && docker-php-ext-install pdo_sqlite intl zip gd bcmath mbstring opcache \
  && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Robust extension installer (handles libs + new PHP versions).
+ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
+RUN install-php-extensions pdo_sqlite intl zip gd bcmath mbstring opcache
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
