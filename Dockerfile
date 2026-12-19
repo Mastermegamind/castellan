@@ -1,7 +1,7 @@
 FROM php:8.6-apache
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      libicu-dev libzip-dev libonig-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
+      libsqlite3-dev libicu-dev libzip-dev libonig-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
       openssh-client git unzip \
  && docker-php-ext-configure gd --with-freetype --with-jpeg \
  && docker-php-ext-install -j"$(nproc)" pdo_sqlite intl zip gd bcmath mbstring opcache \
