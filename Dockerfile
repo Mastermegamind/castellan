@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libsqlite3-dev libicu-dev libzip-dev libonig-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
       openssh-client git unzip \
  && docker-php-ext-configure gd --with-freetype --with-jpeg \
- && docker-php-ext-install -j"$(nproc)" pdo_sqlite intl zip gd bcmath mbstring opcache \
+ && docker-php-ext-install pdo_sqlite intl zip gd bcmath mbstring opcache \
  && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
