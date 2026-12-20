@@ -14,6 +14,8 @@ class Sites extends Page
 
     public array $boxes = [];
 
+    protected static ?int $navigationSort = 3;
+
     public static function getNavigationIcon(): string|\BackedEnum|null
     {
         return 'heroicon-o-square-3-stack-3d';

@@ -19,6 +19,8 @@ class Monitors extends Page
 
     public ?string $error = null;
 
+    protected static ?int $navigationSort = 2;
+
     public static function getNavigationIcon(): string|\BackedEnum|null
     {
         return 'heroicon-o-signal';

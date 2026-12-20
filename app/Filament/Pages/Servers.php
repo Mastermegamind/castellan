@@ -15,6 +15,8 @@ class Servers extends Page
 
     public ?string $error = null;
 
+    protected static ?int $navigationSort = 4;
+
     public static function getNavigationIcon(): string|\BackedEnum|null
     {
         return 'heroicon-o-server-stack';

@@ -41,6 +41,8 @@ class Domains extends Page
 
     public const PROXIABLE = ['A', 'AAAA', 'CNAME'];
 
+    protected static ?int $navigationSort = 1;
+
     public static function getNavigationIcon(): string|\BackedEnum|null
     {
         return 'heroicon-o-globe-alt';
