@@ -47,6 +47,16 @@
                                                 class="text-xs text-gray-500 hover:text-primary-600 hover:underline break-all">{{ $site['url'] }}</a>
                                         @endif
                                         <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-400">
+                                            @if (! empty($site['quota_used']))
+                                                <span>disk {{ $site['quota_used'] }}@if(! empty($site['quota']) && $site['quota'] !== 'Unlimited') / {{ $site['quota'] }}@endif</span>
+                                            @endif
+                                            @if (! empty($site['features']))
+                                                <span class="inline-flex gap-1">
+                                                    @foreach (array_intersect(['web','ssl','mail','mysql','dns'], $site['features']) as $f)
+                                                        <span class="rounded bg-gray-100 px-1 text-[10px] uppercase text-gray-500 dark:bg-white/10">{{ $f }}</span>
+                                                    @endforeach
+                                                </span>
+                                            @endif
                                             @if (! empty($site['git']))
                                                 <span class="inline-flex items-center gap-1">
                                                     <x-filament::icon icon="heroicon-m-code-bracket" class="h-3 w-3" />

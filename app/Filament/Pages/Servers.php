@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Bill;
 use App\Services\ContaboClient;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -45,15 +46,41 @@ class Servers extends Page
 
         try {
             $this->servers = Cache::remember('ops.servers', 60, function () {
+                // contabo_id => box_key, from OPS_BOXES
+                $idToKey = collect(config('ops.boxes'))
+                    ->filter(fn ($b) => ! empty($b['contabo_id']))
+                    ->mapWithKeys(fn ($b) => [(int) $b['contabo_id'] => $b['key']])
+                    ->all();
+
+                // box_key => next VPS bill (soonest unpaid due date)
+                $billByKey = Bill::query()
+                    ->whereNotNull('box_key')
+                    ->where(fn ($q) => $q->where('category', 'vps')->orWhere('provider', 'contabo'))
+                    ->orderBy('due_date')
+                    ->get()
+                    ->groupBy('box_key');
+
                 return collect(app(ContaboClient::class)->instances())
-                    ->map(fn ($i) => [
-                        'id' => $i['instanceId'],
-                        'name' => $i['displayName'] ?: ($i['name'] ?? '-'),
-                        'ip' => data_get($i, 'ipConfig.v4.ip', '-'),
-                        'status' => $i['status'] ?? '-',
-                        'product' => $i['productName'] ?? '',
-                        'region' => $i['regionName'] ?? ($i['region'] ?? ''),
-                    ])
+                    ->map(function ($i) use ($idToKey, $billByKey) {
+                        $key = $idToKey[(int) ($i['instanceId'] ?? 0)] ?? null;
+                        $bill = $key ? ($billByKey[$key] ?? collect())->first() : null;
+
+                        return [
+                            'id' => $i['instanceId'],
+                            'name' => $i['displayName'] ?: ($i['name'] ?? '-'),
+                            'ip' => data_get($i, 'ipConfig.v4.ip', '-'),
+                            'status' => $i['status'] ?? '-',
+                            'product' => $i['productName'] ?? '',
+                            'region' => $i['regionName'] ?? ($i['region'] ?? ''),
+                            'datacenter' => $i['dataCenter'] ?? '',
+                            'cpu' => $i['cpuCores'] ?? null,
+                            'ram_gb' => isset($i['ramMb']) ? round($i['ramMb'] / 1024) : null,
+                            'disk_gb' => isset($i['diskMb']) ? round($i['diskMb'] / 1024) : null,
+                            'box_key' => $key,
+                            'bill_due' => $bill?->due_date?->toDateString(),
+                            'bill_status' => $bill?->status,
+                        ];
+                    })
                     ->sortBy('name')
                     ->values()
                     ->all();

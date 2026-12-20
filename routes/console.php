@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Daily billing reminder to Telegram (bills due within 7 days / overdue).
 Schedule::command('billing:remind')->dailyAt('08:00');
+
+// Daily renewals digest to Telegram (TLS certs / domains expiring within 30 days).
+Schedule::command('ops:renewals --days=30 --notify')->dailyAt('08:00');

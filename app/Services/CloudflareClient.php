@@ -42,6 +42,49 @@ class CloudflareClient
         return $this->req()->patch("/zones/{$zoneId}/settings/ssl", ['value' => $mode])->throw()->json();
     }
 
+    /** Read a zone setting's value (e.g. always_use_https, development_mode). */
+    public function getSetting(string $zoneId, string $setting): mixed
+    {
+        return $this->req()->get("/zones/{$zoneId}/settings/{$setting}")->json('result.value');
+    }
+
+    /** Set a zone setting's value ('on'|'off'|…). */
+    public function setSetting(string $zoneId, string $setting, string $value): array
+    {
+        return $this->req()->patch("/zones/{$zoneId}/settings/{$setting}", ['value' => $value])->throw()->json();
+    }
+
+    /** Last 24h traffic for a zone via GraphQL: requests, cached, threats. Null fields on failure. */
+    public function analytics(string $zoneId): array
+    {
+        $query = 'query($zone:String!,$since:String!){viewer{zones(filter:{zoneTag:$zone}){'
+            .'httpRequests1dGroups(limit:7,filter:{date_geq:$since}){'
+            .'sum{requests cachedRequests threats}}}}}';
+
+        try {
+            $r = $this->req()->post('/graphql', [
+                'query' => $query,
+                'variables' => ['zone' => $zoneId, 'since' => now()->subDay()->toDateString()],
+            ])->json('data.viewer.zones.0.httpRequests1dGroups', []);
+
+            $requests = $cached = $threats = 0;
+            foreach ($r ?? [] as $g) {
+                $requests += (int) data_get($g, 'sum.requests', 0);
+                $cached += (int) data_get($g, 'sum.cachedRequests', 0);
+                $threats += (int) data_get($g, 'sum.threats', 0);
+            }
+
+            return [
+                'requests' => $requests,
+                'cached' => $cached,
+                'threats' => $threats,
+                'cached_pct' => $requests > 0 ? round(100 * $cached / $requests) : null,
+            ];
+        } catch (\Throwable $e) {
+            return ['requests' => null, 'cached' => null, 'threats' => null, 'cached_pct' => null];
+        }
+    }
+
     /** @return array<int,array> */
     public function dns(string $zoneId): array
     {

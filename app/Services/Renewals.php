@@ -18,7 +18,7 @@ class Renewals
     public function upcoming(int $days = 60): array
     {
         $certs = [];
-        foreach ($this->kuma->monitors() as $m) {
+        foreach ($this->kuma->certs() as $m) {
             $d = $m['cert_days'] ?? null;
             if ($d !== null && (int) $d <= $days) {
                 $certs[] = [

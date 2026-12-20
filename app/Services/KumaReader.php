@@ -10,7 +10,7 @@ class KumaReader
 
     /** Run a query against Kuma's SQLite (JSON output) and decode. Local docker exec
      *  when on the Kuma host (KUMA_SSH empty or "local"), otherwise over SSH. */
-    protected function query(string $sql): array
+    protected function query(string $sql, int $timeout = 60): array
     {
         $k = config('ops.kuma');
         $cmd = sprintf('docker exec %s sqlite3 -json %s %s',
@@ -22,11 +22,11 @@ class KumaReader
         $ssh = $k['ssh'] ?? null;
         if (empty($ssh) || $ssh === 'local') {
             $p = Process::fromShellCommandline($cmd);
-            $p->setTimeout(30);
+            $p->setTimeout($timeout);
             $p->run();
             $out = $p->getOutput();
         } else {
-            $out = $this->ssh->run($ssh, $cmd, 30)['out'];
+            $out = $this->ssh->run($ssh, $cmd, $timeout)['out'];
         }
 
         $out = trim($out);
@@ -49,6 +49,19 @@ class KumaReader
             ."WHERE s.monitor_id=m.id AND s.timestamp>=strftime('%s','now','-30 days')) AS uptime_30d "
             ."FROM monitor m LEFT JOIN monitor_tls_info t ON t.monitor_id=m.id "
             ."WHERE m.active=1 ORDER BY m.name;"
+        );
+    }
+
+    /** Lightweight per-monitor TLS-cert info (no uptime aggregation — fast, for digests). */
+    public function certs(): array
+    {
+        return $this->query(
+            "SELECT m.name AS name, m.url AS url, "
+            ."json_extract(t.info_json,'\$.certInfo.daysRemaining') AS cert_days, "
+            ."json_extract(t.info_json,'\$.certInfo.validTo') AS cert_valid_to "
+            ."FROM monitor m LEFT JOIN monitor_tls_info t ON t.monitor_id=m.id "
+            ."WHERE m.active=1 ORDER BY m.name;",
+            30,
         );
     }
 

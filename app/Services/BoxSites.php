@@ -100,7 +100,7 @@ class BoxSites
         return $sites;
     }
 
-    /** Virtualmin virtual servers for the box, over SSH. */
+    /** Virtualmin virtual servers for the box, over SSH, with disk usage + features. */
     protected function virtualminSites(array $box): array
     {
         $ssh = $box['ssh'] ?? null;
@@ -108,12 +108,20 @@ class BoxSites
             throw new \RuntimeException('No SSH target configured for this box.');
         }
 
-        return array_map(fn ($domain) => [
-            'name' => $domain,
-            'url' => 'https://'.$domain,
+        $sites = array_map(fn ($d) => [
+            'name' => $d['name'],
+            'url' => 'https://'.$d['name'],
             'status' => null,
-            'type' => 'domain',
-        ], $this->virtualmin->domains($ssh));
+            'type' => $d['is_sub'] ? 'sub-domain' : 'domain',
+            'description' => $d['description'],
+            'quota' => $d['quota'],
+            'quota_used' => $d['quota_used'],
+            'features' => $d['features'],
+        ], $this->virtualmin->domainsDetailed($ssh));
+
+        usort($sites, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
+
+        return $sites;
     }
 
     /** Coolify stores one or more domains in a comma-separated fqdn string. */

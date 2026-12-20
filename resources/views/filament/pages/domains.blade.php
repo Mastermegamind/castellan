@@ -103,6 +103,44 @@
                 </x-filament::button>
             </div>
 
+            {{-- Zone extras: HTTPS / dev-mode toggles, 24h analytics, point-to-box --}}
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-gray-100 px-4 py-3 text-xs dark:border-white/5">
+                <button type="button" wire:click="toggleSetting('always_use_https')" class="group inline-flex items-center gap-1.5">
+                    <span @class(['h-4 w-7 rounded-full transition', 'bg-success-500' => $alwaysHttps === 'on', 'bg-gray-300 dark:bg-white/20' => $alwaysHttps !== 'on'])>
+                        <span @class(['block h-3.5 w-3.5 translate-x-0.5 translate-y-[1px] rounded-full bg-white transition', 'translate-x-3' => $alwaysHttps === 'on'])></span>
+                    </span>
+                    <span class="text-gray-600 dark:text-gray-300">Always HTTPS</span>
+                </button>
+
+                <button type="button" wire:click="toggleSetting('development_mode')" class="group inline-flex items-center gap-1.5">
+                    <span @class(['h-4 w-7 rounded-full transition', 'bg-warning-500' => $devMode === 'on', 'bg-gray-300 dark:bg-white/20' => $devMode !== 'on'])>
+                        <span @class(['block h-3.5 w-3.5 translate-x-0.5 translate-y-[1px] rounded-full bg-white transition', 'translate-x-3' => $devMode === 'on'])></span>
+                    </span>
+                    <span class="text-gray-600 dark:text-gray-300">Dev mode</span>
+                </button>
+
+                @if (($zoneAnalytics['requests'] ?? null) !== null)
+                    <span class="text-gray-500 dark:text-gray-400">
+                        24h: <span class="font-medium text-gray-700 dark:text-gray-200">{{ number_format($zoneAnalytics['requests']) }}</span> req
+                        · {{ $zoneAnalytics['cached_pct'] !== null ? $zoneAnalytics['cached_pct'].'% cached' : '—' }}
+                        @if (($zoneAnalytics['threats'] ?? 0) > 0)
+                            · <span class="text-danger-500">{{ number_format($zoneAnalytics['threats']) }} threats</span>
+                        @endif
+                    </span>
+                @endif
+
+                <div class="ml-auto flex items-center gap-2">
+                    <span class="text-gray-500">Point apex + www at:</span>
+                    @foreach ($this->boxTargets() as $box)
+                        <x-filament::button size="xs" color="gray" icon="heroicon-m-arrow-right-circle"
+                            wire:click="pointToBox('{{ $box['key'] }}')"
+                            wire:confirm="Point {{ $dnsZoneName }} and www at {{ $box['name'] }} ({{ $box['ip'] }})? This rewrites the A records.">
+                            {{ $box['name'] }}
+                        </x-filament::button>
+                    @endforeach
+                </div>
+            </div>
+
             @if ($dnsError)
                 <div class="m-4 rounded-lg bg-danger-50 p-3 text-sm text-danger-700 ring-1 ring-danger-200 dark:bg-danger-400/10 dark:text-danger-400">
                     {{ $dnsError }}
@@ -217,10 +255,14 @@
                                     <td class="px-4 py-2 font-mono text-xs text-gray-600 dark:text-gray-300 break-all">{{ $rec['content'] }}</td>
                                     <td class="px-4 py-2 text-xs text-gray-500">{{ $ttlLabel($rec['ttl']) }}</td>
                                     <td class="px-4 py-2">
-                                        @if ($rec['proxied'])
-                                            <x-filament::badge color="warning" icon="heroicon-m-cloud">Proxied</x-filament::badge>
-                                        @elseif ($rec['proxiable'])
-                                            <x-filament::badge color="gray">DNS only</x-filament::badge>
+                                        @if ($rec['proxiable'])
+                                            <button type="button" wire:click="toggleProxied('{{ $rec['id'] }}')" title="Toggle Cloudflare proxy">
+                                                @if ($rec['proxied'])
+                                                    <x-filament::badge color="warning" icon="heroicon-m-cloud">Proxied</x-filament::badge>
+                                                @else
+                                                    <x-filament::badge color="gray">DNS only</x-filament::badge>
+                                                @endif
+                                            </button>
                                         @else
                                             <span class="text-xs text-gray-400">—</span>
                                         @endif
