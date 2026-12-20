@@ -68,12 +68,18 @@ class BoxSites
         $sites = [];
 
         foreach ($this->coolify->applications($instance) as $app) {
+            $repo = data_get($app, 'git_repository');
             $sites[] = [
                 'name' => data_get($app, 'name', data_get($app, 'uuid', '—')),
                 'url' => $this->firstFqdn(data_get($app, 'fqdn')),
                 'status' => data_get($app, 'status'),
                 'type' => 'application',
                 'uuid' => data_get($app, 'uuid'),
+                'git' => $repo ? $repo.'@'.data_get($app, 'git_branch', 'main') : null,
+                'git_url' => $repo && str_contains((string) $repo, '/') ? 'https://github.com/'.$repo : null,
+                'last_online' => data_get($app, 'last_online_at'),
+                'restart_type' => data_get($app, 'last_restart_type'),
+                'updated_at' => data_get($app, 'updated_at'),
             ];
         }
 
@@ -84,6 +90,8 @@ class BoxSites
                 'status' => data_get($svc, 'status'),
                 'type' => 'service',
                 'uuid' => data_get($svc, 'uuid'),
+                'last_online' => data_get($svc, 'last_online_at'),
+                'updated_at' => data_get($svc, 'updated_at'),
             ];
         }
 

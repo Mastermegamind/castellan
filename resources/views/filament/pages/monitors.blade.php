@@ -1,5 +1,6 @@
 <x-filament-panels::page>
-    <div class="flex items-center justify-between">
+    @php($shown = $this->filteredRows())
+    <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2 text-sm">
             <x-filament::badge color="success" icon="heroicon-m-check-circle">{{ $up }} up</x-filament::badge>
             @if ($down > 0)
@@ -7,9 +8,18 @@
             @endif
             <span class="text-gray-500 dark:text-gray-400">· {{ count($rows) }} monitors from Uptime Kuma</span>
         </div>
-        <x-filament::button wire:click="refreshMonitors" icon="heroicon-m-arrow-path" color="gray" size="sm">
-            Refresh
-        </x-filament::button>
+        <div class="flex items-center gap-2">
+            <select wire:model.live="status" class="rounded-lg border-gray-300 bg-white py-1.5 pl-2 pr-8 text-xs dark:border-white/10 dark:bg-white/5">
+                <option value="all">All</option>
+                <option value="up">Up only</option>
+                <option value="down">Down only</option>
+            </select>
+            <input type="search" wire:model.live.debounce.300ms="search" placeholder="Search name or host…"
+                class="w-56 rounded-lg border-gray-300 bg-white py-1.5 px-3 text-xs dark:border-white/10 dark:bg-white/5" />
+            <x-filament::button wire:click="refreshMonitors" icon="heroicon-m-arrow-path" color="gray" size="sm">
+                Refresh
+            </x-filament::button>
+        </div>
     </div>
 
     @if ($error)
@@ -30,7 +40,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-white/5">
-                @forelse ($rows as $r)
+                @forelse ($shown as $r)
                     <tr wire:key="mon-{{ $loop->index }}">
                         <td class="px-4 py-3">
                             <div class="font-medium text-gray-950 dark:text-white">{{ $r['name'] }}</div>
@@ -70,7 +80,11 @@
                 @empty
                     <tr>
                         <td colspan="5" class="px-4 py-6 text-center text-gray-500">
-                            No monitors returned from Uptime Kuma.
+                            @if (count($rows) > 0)
+                                No monitors match the current filter.
+                            @else
+                                No monitors returned from Uptime Kuma.
+                            @endif
                         </td>
                     </tr>
                 @endforelse

@@ -15,7 +15,7 @@ class Servers extends Page
 
     public ?string $error = null;
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     public static function getNavigationIcon(): string|\BackedEnum|null
     {

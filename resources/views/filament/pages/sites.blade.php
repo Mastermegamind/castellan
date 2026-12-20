@@ -40,28 +40,58 @@
                         <tbody class="divide-y divide-gray-100 dark:divide-white/5">
                             @forelse ($box['sites'] as $site)
                                 <tr wire:key="site-{{ $box['key'] }}-{{ $loop->index }}">
-                                    <td class="px-4 py-2.5">
+                                    <td class="px-4 py-2.5 align-top">
                                         <div class="font-medium text-gray-900 dark:text-gray-100">{{ $site['name'] }}</div>
                                         @if (! empty($site['url']))
                                             <a href="{{ $site['url'] }}" target="_blank" rel="noopener"
                                                 class="text-xs text-gray-500 hover:text-primary-600 hover:underline break-all">{{ $site['url'] }}</a>
                                         @endif
+                                        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-400">
+                                            @if (! empty($site['git']))
+                                                <span class="inline-flex items-center gap-1">
+                                                    <x-filament::icon icon="heroicon-m-code-bracket" class="h-3 w-3" />
+                                                    @if (! empty($site['git_url']))
+                                                        <a href="{{ $site['git_url'] }}" target="_blank" rel="noopener" class="hover:text-primary-600 hover:underline">{{ $site['git'] }}</a>
+                                                    @else
+                                                        {{ $site['git'] }}
+                                                    @endif
+                                                </span>
+                                            @endif
+                                            @if (! empty($site['restart_type']) && $site['restart_type'] === 'crash')
+                                                <span class="text-danger-500">last restart: crash</span>
+                                            @endif
+                                            @if ($site['uptime_30d'] ?? null)
+                                                <span>uptime {{ $site['uptime_30d'] }}%</span>
+                                            @endif
+                                            @if (($site['cert_days'] ?? null) !== null)
+                                                <span @class(['text-danger-500' => $site['cert_days'] <= 21, 'text-warning-500' => $site['cert_days'] > 21 && $site['cert_days'] <= 45])>cert {{ $site['cert_days'] }}d</span>
+                                            @endif
+                                            @if ($site['domain_expiry'] ?? null)
+                                                <span>domain {{ \Illuminate\Support\Str::of($site['domain_expiry'])->before(' ') }}</span>
+                                            @endif
+                                        </div>
                                     </td>
-                                    <td class="px-4 py-2.5 whitespace-nowrap text-right">
-                                        @if (! empty($site['status']))
-                                            @php($state = (string) $coolifyHelper($site['status']))
-                                            <x-filament::badge :color="\Illuminate\Support\Str::contains($state, 'running') ? 'success' : ($state === 'exited' || \Illuminate\Support\Str::contains($state, 'stopped') ? 'danger' : 'gray')">
-                                                {{ $state }}
-                                            </x-filament::badge>
-                                        @endif
-                                        @if (($site['type'] ?? null) === 'application' && ! empty($site['uuid']))
-                                            <x-filament::button size="xs" color="gray" icon="heroicon-m-rocket-launch"
-                                                class="ml-1"
-                                                wire:click="redeploy('{{ $box['key'] }}', '{{ $site['uuid'] }}')"
-                                                wire:confirm="Trigger a redeploy of {{ $site['name'] }}?">
-                                                Redeploy
-                                            </x-filament::button>
-                                        @endif
+                                    <td class="px-4 py-2.5 whitespace-nowrap text-right align-top">
+                                        <div class="flex items-center justify-end gap-1">
+                                            @if (($site['kuma_status'] ?? null) === 1)
+                                                <x-filament::badge color="success">up</x-filament::badge>
+                                            @elseif (($site['kuma_status'] ?? null) !== null)
+                                                <x-filament::badge color="danger">down</x-filament::badge>
+                                            @endif
+                                            @if (! empty($site['status']))
+                                                @php($state = (string) $coolifyHelper($site['status']))
+                                                <x-filament::badge :color="\Illuminate\Support\Str::contains($state, 'running') ? 'success' : ($state === 'exited' || \Illuminate\Support\Str::contains($state, 'stopped') ? 'danger' : 'gray')">
+                                                    {{ $state }}
+                                                </x-filament::badge>
+                                            @endif
+                                            @if (($site['type'] ?? null) === 'application' && ! empty($site['uuid']))
+                                                <x-filament::button size="xs" color="gray" icon="heroicon-m-rocket-launch"
+                                                    wire:click="redeploy('{{ $box['key'] }}', '{{ $site['uuid'] }}')"
+                                                    wire:confirm="Trigger a redeploy of {{ $site['name'] }}?">
+                                                    Redeploy
+                                                </x-filament::button>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @empty

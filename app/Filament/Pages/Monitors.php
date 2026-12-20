@@ -6,6 +6,7 @@ use App\Services\KumaReader;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Cache;
+use Livewire\Attributes\Url;
 
 class Monitors extends Page
 {
@@ -18,6 +19,13 @@ class Monitors extends Page
     public int $down = 0;
 
     public ?string $error = null;
+
+    #[Url]
+    public string $search = '';
+
+    /** all|up|down */
+    #[Url]
+    public string $status = 'all';
 
     protected static ?int $navigationSort = 2;
 
@@ -107,6 +115,29 @@ class Monitors extends Page
         }
 
         return $best;
+    }
+
+    /** Rows after the search box and status filter are applied. */
+    public function filteredRows(): array
+    {
+        $needle = trim(mb_strtolower($this->search));
+
+        return array_values(array_filter($this->rows, function ($r) use ($needle) {
+            if ($this->status === 'up' && $r['status'] !== 1) {
+                return false;
+            }
+            if ($this->status === 'down' && $r['status'] === 1) {
+                return false;
+            }
+            if ($needle !== '') {
+                $hay = mb_strtolower(($r['name'] ?? '').' '.($r['host'] ?? '').' '.($r['url'] ?? ''));
+                if (! str_contains($hay, $needle)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
     }
 
     public function refreshMonitors(): void

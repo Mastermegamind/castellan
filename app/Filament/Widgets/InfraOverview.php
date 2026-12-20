@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Pages\Monitors;
 use App\Services\CloudflareClient;
 use App\Services\ContaboClient;
 use App\Services\KumaReader;
@@ -47,7 +48,8 @@ class InfraOverview extends BaseWidget
         $sitesStat = Stat::make('Sites up (Uptime Kuma)', "{$d['up']} / {$d['kuma_total']}")
             ->description($d['down'] ? 'Down: '.implode(', ', $d['down']) : 'All monitors up')
             ->color($d['down'] ? 'danger' : 'success')
-            ->descriptionIcon($d['down'] ? 'heroicon-m-exclamation-triangle' : 'heroicon-m-check-circle');
+            ->descriptionIcon($d['down'] ? 'heroicon-m-exclamation-triangle' : 'heroicon-m-check-circle')
+            ->url($d['down'] ? Monitors::getUrl(['status' => 'down']) : Monitors::getUrl());
 
         return [
             Stat::make('VPS running', "{$d['vps_running']} / {$d['vps_total']}")
