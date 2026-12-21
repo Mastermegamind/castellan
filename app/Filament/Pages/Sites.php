@@ -51,36 +51,7 @@ class Sites extends Page
     /** Annotate each site with its Uptime Kuma status / uptime / cert / domain-expiry, matched by host. */
     protected function enrichWithKuma(array $boxes): array
     {
-        $index = Cache::remember('ops.sites.kuma', 60, function () {
-            $kuma = app(KumaReader::class);
-            $byHost = [];
-            $domExp = [];
-
-            try {
-                foreach ($kuma->monitors() as $m) {
-                    $host = $m['url'] ? (parse_url($m['url'], PHP_URL_HOST) ?: '') : '';
-                    if ($host !== '') {
-                        $byHost[$host] = [
-                            'status' => isset($m['status']) ? (int) $m['status'] : null,
-                            'uptime_30d' => $m['uptime_30d'] ?? null,
-                            'cert_days' => $m['cert_days'] ?? null,
-                        ];
-                    }
-                }
-            } catch (\Throwable $e) {
-            }
-
-            try {
-                foreach ($kuma->domains() as $d) {
-                    if (preg_match('/^\d{4}-\d\d-\d\d/', (string) ($d['expiry'] ?? ''))) {
-                        $domExp[$d['domain']] = $d['expiry'];
-                    }
-                }
-            } catch (\Throwable $e) {
-            }
-
-            return ['byHost' => $byHost, 'domExp' => $domExp];
-        });
+        $index = Cache::remember('ops.sites.kuma', 60, fn () => app(KumaReader::class)->siteIndex());
 
         foreach ($boxes as &$box) {
             foreach ($box['sites'] as &$site) {

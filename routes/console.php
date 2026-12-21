@@ -13,3 +13,7 @@ Schedule::command('billing:remind')->dailyAt('08:00');
 
 // Daily renewals digest to Telegram (TLS certs / domains expiring within 30 days).
 Schedule::command('ops:renewals --days=30 --notify')->dailyAt('08:00');
+
+// Keep the Sites-page caches warm so visitors always hit a ready cache instead
+// of waiting on a cold SSH/HTTP fetch across every managed box.
+Schedule::command('ops:warm-sites')->everyMinute()->withoutOverlapping();

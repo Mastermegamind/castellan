@@ -30,10 +30,23 @@ class VirtualminClient
             return [];
         }
 
+        return $this->parseDomainsDetailed($r['out']);
+    }
+
+    /**
+     * Parse the raw output of `virtualmin list-domains --multiline`.
+     *
+     * Kept separate from the SSH call so the command can be fetched once
+     * (e.g. concurrently with other boxes) and parsed here. Empty input → [].
+     *
+     * @return array<int,array{name:string,description:?string,username:?string,type:?string,features:array,quota:?string,quota_used:?string,is_sub:bool}>
+     */
+    public function parseDomainsDetailed(string $out): array
+    {
         $domains = [];
         $cur = null;
 
-        foreach (explode("\n", $r['out']) as $line) {
+        foreach (explode("\n", $out) as $line) {
             if ($line === '') {
                 continue;
             }

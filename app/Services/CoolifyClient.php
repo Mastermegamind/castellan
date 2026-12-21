@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\Http;
 
 class CoolifyClient
@@ -28,6 +29,34 @@ class CoolifyClient
     public function services(array $instance): array
     {
         return $this->req($instance)->get('/services')->throw()->json() ?: [];
+    }
+
+    /**
+     * Applications and services for an instance, fetched in a single concurrent pool
+     * (two round-trips in parallel instead of one after the other).
+     *
+     * @return array{applications:array,services:array}
+     */
+    public function appsAndServices(array $instance): array
+    {
+        $base = rtrim($instance['base'], '/').'/api/v1';
+
+        $responses = Http::pool(fn (Pool $pool) => [
+            $pool->as('applications')->withToken($instance['token'])->acceptJson()->get($base.'/applications'),
+            $pool->as('services')->withToken($instance['token'])->acceptJson()->get($base.'/services'),
+        ]);
+
+        $out = [];
+        foreach (['applications', 'services'] as $key) {
+            $r = $responses[$key];
+            // A failed request comes back as the thrown exception, not a Response.
+            if ($r instanceof \Throwable) {
+                throw $r;
+            }
+            $out[$key] = $r->throw()->json() ?: [];
+        }
+
+        return $out;
     }
 
     public function servers(array $instance): array
